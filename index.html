@@ -58,6 +58,13 @@ nav.tabs button.on{color:var(--teal);font-weight:700}
 .lbl{display:flex;align-items:center;gap:9px;font-size:14px;margin-bottom:9px}
 .lbl input{width:18px;height:18px;accent-color:#12756f}
 a{color:var(--teal)}
+.xpcard{background:linear-gradient(135deg,#0f5a54,#12756f);color:#f2f7f5;border:none}
+.xpcard .lvl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a9d6cd}
+.xpcard b{font-size:24px}
+.xpbar{height:10px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.xpbar i{display:block;height:100%;background:#f0d9a8;width:0;transition:width .4s}
+.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 .tag{font-size:11.5px;color:var(--muted)}</style>
 </head>
 <body>
@@ -72,7 +79,9 @@ a{color:var(--teal)}
 
 <section class="vue on" id="v-accueil">
 <h2>Votre tableau de bord</h2>
+<div class="card xpcard" id="xpcard"></div>
 <div class="grid2" id="stats"></div>
+<div class="card" id="defi" style="margin-top:12px"></div>
 <div class="card tint" style="margin-top:12px">
 <div class="pill">Réflexe du jour</div>
 <p style="margin-top:8px" id="tip"></p>
@@ -154,6 +163,40 @@ a{color:var(--teal)}
 <div id="casbox"></div>
 </section>
 
+<section class="vue" id="v-expert">
+<h2>Le niveau expert</h2>
+<p class="muted">Ce qui sépare un profil certifié d'un profil ingénieur : les méthodes, les chiffres et la capacité à parler normes au-delà des cinq connues. Tout ce qui suit est vérifiable dans les sources citées.</p>
+<div class="card">
+<h3 style="margin-top:0">Les indicateurs que les ingénieurs citent</h3>
+<p class="muted">Deux formules suffisent pour tenir une conversation de pilotage. Elles se calculent sur l'année, avec les heures travaillées réelles.</p>
+<table><tr><th>Indicateur</th><th>Calcul</th></tr>
+<tr><td>Taux de fréquence (TF)</td><td>nombre d'accidents avec arrêt × 1 000 000 / heures travaillées</td></tr>
+<tr><td>Taux de gravité (TG)</td><td>nombre de journées calendaires perdues × 1 000 / heures travaillées</td></tr>
+<tr><td>Taux de cotisation AT/MP</td><td>fixé par la Carsat selon le secteur et la sinistralité, à comparer d'une année sur l'autre</td></tr></table>
+<div class="exp">Un TF qui baisse avec un TG qui monte signifie souvent des accidents moins nombreux mais plus graves : c'est exactement le raisonnement qu'attend un jury.</div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Trois méthodes à savoir expliquer</h3>
+<p><b>Arbre des causes</b> — après un accident : recueillir les faits, remonter la chaîne, proposer des actions sur chaque fait. Méthode INRS, brochure ED 6163.</p>
+<p><b>AMDEC</b> — avant : décomposer une machine ou un processus, coter gravité, fréquence et détection, puis traiter par priorité. Très employée en industrie et en automobile.</p>
+<p><b>HAZOP</b> — avant, sur les procédés chimiques : examiner chaque déviation possible (plus de pression, moins de débit) et ses conséquences.</p>
+<p class="tag">Savoir dire laquelle vous choisiriez, et pourquoi, vaut mieux que de les réciter.</p>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Les normes qui font la différence à l'oral</h3>
+<ul class="muted">
+<li><b>ISO 19011</b> — lignes directrices pour l'audit des systèmes de management. À citer dès qu'on parle audit interne.</li>
+<li><b>ISO 31000</b> — management du risque : principes et lignes directrices, utile pour articuler QHSE et risque global.</li>
+<li><b>ISO 50001</b> — management de l'énergie, souvent associé à l'ISO 14001 dans l'industrie.</li>
+<li><b>ISO 20400</b> — achats responsables, le prolongement naturel de l'ISO 26000.</li>
+<li><b>ISO 14064</b> — quantification et vérification des gaz à effet de serre, pour la partie climat.</li>
+</ul>
+</div>
+<div class="card tint">
+<h3 style="margin-top:0">La règle des trois phrases</h3>
+<p style="margin-bottom:0">Face à un ingénieur, ne cherchez pas à rivaliser sur la technique pure : opposez la chaîne « fait, exigence, cause, action, preuve », un chiffre, et une conséquence pour l'entreprise. Trois phrases justes valent un cours.</p>
+</div>
+</section>
 <section class="vue" id="v-coach">
 <h2>Le coach</h2>
 <div class="card" id="coachbox"></div>
@@ -196,6 +239,7 @@ a{color:var(--teal)}
 <button data-v="lexique"><i>⌕</i>Lexique</button>
 <button data-v="quiz"><i>✎</i>Quiz</button>
 <button data-v="cas"><i>▶</i>Cas</button>
+<button data-v="expert"><i>⤴</i>Expert</button>
 <button data-v="coach"><i>◎</i>Coach</button>
 <button data-v="ressources"><i>★</i>Sources</button>
 </nav>
@@ -249,7 +293,7 @@ function drawRituel(){
     var n=parseInt(this.getAttribute('data-r'),10);
     var k=prog.rituel.indexOf(n);
     if(k>=0){prog.rituel.splice(k,1);}else{prog.rituel.push(n);}
-    save();stats();
+    save();if(this.checked){addXp(1);}stats();
   };} 
 }
 drawRituel();
@@ -273,7 +317,7 @@ function drawFiches(){
   for(var m=0;m<bs.length;m++){bs[m].onclick=function(e){
     e.preventDefault();
     var id=this.getAttribute('data-f');
-    if(prog.fiches.indexOf(id)<0){prog.fiches.push(id);save();stats();drawFiches();}
+    if(prog.fiches.indexOf(id)<0){prog.fiches.push(id);save();addXp(3);stats();drawFiches();}
   };}
 }
 drawFiches();
@@ -320,7 +364,7 @@ function drawQ(){
       if(idx===good){all[k].classList.add('good');}
       else if(idx===pick){all[k].classList.add('bad');}
     }
-    if(pick===good){score++;}
+    if(pick===good){score++;addXp(2);}
     document.getElementById('fb').innerHTML='<div class="exp">'+q[3]+'</div><button class="btn" id="next">Question suivante</button>';
     document.getElementById('next').onclick=function(){qi++;answered=false;drawQ();};
   };} 
@@ -346,12 +390,32 @@ function drawCas(){
   var bs=document.querySelectorAll('#casbox button');
   for(var m=0;m<bs.length;m++){bs[m].onclick=function(){
     var id=this.getAttribute('data-c');
-    if(prog.cas.indexOf(id)<0){prog.cas.push(id);save();stats();}
+    if(prog.cas.indexOf(id)<0){prog.cas.push(id);save();addXp(6);stats();}
     this.textContent='Étudié ✓';this.classList.remove('ghost');
   };}
 }
 drawCas();
 stats();
+
+
+// ---------- progression ludique ----------
+prog.xp=prog.xp||0;
+var LEVELS=[[0,'Découverte'],[25,'Apprenti'],[70,'Confirmé'],[140,'Expert'],[220,'Prêt pour le jury']];
+function level(){var l=LEVELS[0];for(var i=0;i<LEVELS.length;i++){if(prog.xp>=LEVELS[i][0]){l=LEVELS[i];}}return l;}
+function nextLevel(){for(var i=0;i<LEVELS.length;i++){if(prog.xp<LEVELS[i][0]){return LEVELS[i];}}return null;}
+function addXp(n){prog.xp=(prog.xp||0)+n;save();drawXp();stats();}
+function drawXp(){
+  var l=level(),nx=nextLevel(),base=l[0],top=nx?nx[0]:l[0]+60;
+  var pct=nx?Math.min(100,Math.round((prog.xp-base)/(top-base)*100)):100;
+  document.getElementById('xpcard').innerHTML='<div class="lvl">Niveau</div><b>'+l[1]+'</b><div class="xpbar"><i style="width:'+pct+'%"></i></div><div class="muted" style="color:#cfe6e1">'+prog.xp+' points'+(nx?' · encore '+(nx[0]-prog.xp)+' avant « '+nx[1]+' »':' · niveau maximum')+'</div>';
+}
+var DEFIS=['Expliquez à voix haute la différence entre danger et risque, en trente secondes.','Choisissez une norme et racontez-la en trois phrases, sans notes.','Prenez un objet de votre quotidien et décrivez son aspect environnemental.','Trouvez un presqu\'accident dans votre entourage et décrivez ce qui l\'a évité.','Récitez les cinq axes MASE dans l\'ordre, puis dans le désordre.','Dessinez la roue PDCA et placez trois exemples concrets.','Expliquez la hiérarchie des mesures de prévention avec un exemple de votre ancien travail.','Faites un quiz sans regarder les explications, puis relisez seulement les erreurs.','Écrivez la chaîne fait, exigence, cause, action, preuve sur une situation réelle.','Relisez une fiche, puis fermez-la et récitez-la en une minute.'];
+function drawDefi(){
+  var n=new Date();var seed=n.getFullYear()*372+n.getMonth()*31+n.getDate();
+  var d=DEFIS[seed%DEFIS.length];
+  document.getElementById('defi').innerHTML='<div class="pill">Défi du jour · 5 points</div><p style="margin-top:8px">'+d+'</p><button class="btn ghost" id="defibtn">Défi relevé</button>';
+  document.getElementById('defibtn').onclick=function(){var k='defi_'+dayKey();if(localStorage.getItem(k)){this.textContent='Déjà validé aujourd\'hui';return;}localStorage.setItem(k,'1');addXp(5);this.textContent='Bravo ✓';this.classList.add('pop');};
+}
 
 // ---------- coach ----------
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -381,7 +445,7 @@ function drawCoach(){
   if(prog.fiches.length<3&&prog.cas.length>0){h2+='<div class="exp" style="margin-top:14px">Vous avez regardé des cas avant d\'avoir lu trois fiches. L\'ordre compte : les mots d\'abord, les situations ensuite.</div>';}
   document.getElementById('coachbox').innerHTML=h2;
 }
-drawCoach();
+drawCoach();drawXp();drawDefi();
 
 // rappels
 var rs=JSON.parse(localStorage.getItem('qhse_reminder')||'{"time":"18:30","on":false}');
